@@ -4,6 +4,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -37,6 +38,17 @@ public class ResourceServerConfig {
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info").permitAll()
+                        // ADR 008: exactly GET/HEAD on the public hosted-storefront read API are
+                        // anonymous - every other HTTP method (e.g. a future Cart/Checkout POST)
+                        // continues through the unchanged authenticated default below, even though
+                        // it would share the /api/storefront path prefix. Both an explicit GET and
+                        // an explicit HEAD matcher are required here - verified experimentally (see
+                        // StorefrontSecurityIT): a GET-only requestMatchers() does NOT implicitly
+                        // cover an incoming HEAD request at Spring Security's authorization-decision
+                        // layer, even though Spring MVC's @GetMapping separately handles HEAD as an
+                        // internal GET-equivalent once a request reaches the controller.
+                        .requestMatchers(HttpMethod.GET, "/api/storefront/**").permitAll()
+                        .requestMatchers(HttpMethod.HEAD, "/api/storefront/**").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> {}))
                 .addFilterBefore(correlationIdFilter, BearerTokenAuthenticationFilter.class);

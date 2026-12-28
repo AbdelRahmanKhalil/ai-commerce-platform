@@ -16,6 +16,14 @@ app:
       - app
       - admin
 
+storefront:
+  # Deployment-configured base domain for the hosted storefront's
+  # <store-slug>.<base-domain> hostname scheme (ADR 008). This literal default
+  # ("localhost") is safe for local dev/tests only - every production deployment
+  # must override it, e.g. via the STOREFRONT_BASE_DOMAIN env var - see
+  # StorefrontProperties/StorefrontHostResolver.
+  base-domain: localhost
+
 spring:
   application:
     name: ai-commerce-backend
